@@ -92,8 +92,8 @@ Kubernetes/Helm
 - SNS: customer-managed KMS key with rotation (AWS-0136/0095 remediated).
 - IAM: instance role limited to bucket prefix, ECR pull, log stream write,
   `ssm:GetParameter` under `/nexus/*`, and KMS use on the artifact key.
-- EC2 (optional): IMDSv2 required, encrypted gp3 root, egress-only SG, no public
-  IP by default, SSM AMI lookup.
+- EC2 (optional): IMDSv2 required, encrypted gp3 root, egress limited to
+  HTTPS/DNS/NTP with described rules, no public IP by default, SSM AMI lookup.
 - ECR: immutable tags, scan-on-push, 15-image lifecycle.
 - No long-lived AWS keys in the repo; CI uses `GITHUB_TOKEN` and supports OIDC.
 

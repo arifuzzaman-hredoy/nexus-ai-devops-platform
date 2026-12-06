@@ -149,4 +149,8 @@ Newest entries last. All times are local (UTC+6) on 2026-12-06 unless noted.
   Second run `47643971204` is green: Python quality/tests, Terraform, Helm,
   Container build and Security scans all pass. Checkov still emits the advisory
   `CKV_AWS_144` (cross-region replication), accepted for the single-region demo.
+- Follow-up Checkov annotations `CKV_AWS_382`/`CKV_AWS_23` were fixed rather than
+  accepted: the demo security group now allows only described HTTPS, DNS and NTP
+  egress instead of all protocols. `terraform validate` and `trivy config`
+  (0 HIGH/CRITICAL) re-run clean.
 
