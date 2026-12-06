@@ -55,7 +55,7 @@ Versions are the ones actually resolved/executed on the build workstation on
 | Docker Compose | v2 spec | `docker-compose.yml` | `config --quiet` + runtime |
 | Terraform | 1.15.9 | `infra/terraform` | fmt/init/validate |
 | AWS provider | 5.100.0 | lock file | module validation |
-| Ansible | **not installed** | `infra/ansible` | roles written, not linted |
+| Ansible | 26.11.1 / ansible-core 2.22.1 | `infra/ansible` | linted in WSL: 0 failures, production profile; roles not applied |
 | Helm | 4.3.0 | `infra/helm` | lint + template 9 resources |
 | kubectl / Kustomize | 1.37.0 | overlays | 9 resources rendered |
 | ArgoCD | manifests (v1alpha1) | `infra/argocd` | schema reviewed, no cluster |

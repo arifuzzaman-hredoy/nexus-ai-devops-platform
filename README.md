@@ -38,6 +38,7 @@ The following gates were executed locally on 2026-12-06 (Windows 11, Python
 | `ruff check` / `ruff format --check` | clean |
 | `mypy` | no issues in 48 source files |
 | `terraform fmt -check` + `validate` | success |
+| `ansible-lint` (WSL) | 0 failures, production profile |
 | `helm lint` + `helm template` | 0 failures, 9 resources rendered |
 | `kubectl kustomize overlays/local` | 9 resources rendered |
 | `docker compose config` | valid |

@@ -77,6 +77,25 @@ jobs:
       - name: Validate
         run: terraform validate -no-color
 
+  ansible:
+    name: Ansible lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ansible-lint
+        run: |
+          pipx install ansible-core
+          pipx install ansible-lint
+
+      - name: Install collections
+        working-directory: infra/ansible
+        run: ansible-galaxy collection install -r requirements.yml
+
+      - name: Lint playbooks and roles
+        working-directory: infra/ansible
+        run: ansible-lint
+
   kubernetes:
     name: Helm and Kustomize
     runs-on: ubuntu-latest

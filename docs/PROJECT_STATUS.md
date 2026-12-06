@@ -1,7 +1,7 @@
 # Project status — NEXUS AI
 
 **Last updated:** 2026-12-06
-**Overall completion:** ~90% of the planned v0.1 scope (14 of 16 modules
+**Overall completion:** ~92% of the planned v0.1 scope (14 of 16 modules
 completed and verified; 2 in progress)
 **Release:** v0.1.0 — local/offline reference platform
 
@@ -19,7 +19,7 @@ Status legend: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `TESTING` · `COMP
 | 6 | Local automation toolkit + shell scripts | COMPLETED | 58 tests include backup/cleanup/audit; `bash -n` clean on 6 scripts |
 | 7 | Docker + Compose stack | COMPLETED | api/chroma/frontend/postgres/redis healthy; smoke 5/5; both images scanned |
 | 8 | Terraform IaC (6 modules + dev env) | COMPLETED | `fmt` + `validate` success; Trivy config 0 HIGH; **no apply** |
-| 9 | Ansible host configuration | IN PROGRESS | Roles written; `ansible` is not installed, so no lint/run yet |
+| 9 | Ansible host configuration | COMPLETED | Roles + `requirements.yml`; `ansible-lint` 0 failures (production profile), not applied to a host |
 | 10 | Kubernetes manifests + Helm chart | COMPLETED | `helm lint` 0 failures; 9 resources render; kustomize renders 9 |
 | 11 | ArgoCD GitOps | COMPLETED | AppProject + Application manifests committed; needs a cluster to reconcile |
 | 12 | GitHub Actions CI/CD + Dependabot | COMPLETED | 3 workflows; run `47643971204` green (5 jobs) on `main` |
@@ -74,7 +74,7 @@ Chromium against `http://localhost:3001` with the API on `:8010`:
 | Gap | Impact | Next action |
 | --- | --- | --- |
 | Live AWS apply not approved | Terraform is validate-only; no cloud evidence | Request approval, then `terraform plan` → review → apply |
-| Ansible not installed locally | Roles not linted/executed | `uv tool install ansible-core`, then `ansible-lint` |
+| Ansible roles not applied to a host | Lint is clean but no runtime host evidence | Run `site.yml` against a disposable Ubuntu VM/container with approval |
 | Observability containers not started | Runtime scraping/provisioning unproven | Start `--profile observability` once disk permits |
 | Langfuse / LangChain absent | LLMOps module incomplete | Add optional `llmops` profile and tracing adapter, or descope |
 | No Kubernetes cluster | ArgoCD cannot reconcile | Use a kind/k3d cluster when disk headroom allows |
@@ -87,13 +87,13 @@ Chromium against `http://localhost:3001` with the API on `:8010`:
   cluster apply pending.
 - **M4 — Infrastructure as code:** complete, validate-only, apply blocked on approval.
 - **M5 — Observability & security:** security scans complete; observability runtime pending.
-- **M6 — Documentation & release:** complete; remote push in progress.
+- **M6 — Documentation & release:** complete; `main` and `develop` pushed, CI green.
 
 ## Next 5 tasks
 
 1. Push `main` and confirm the CI workflow is green.
 2. Start the `observability` profile; confirm Prometheus target `up`, Grafana
    provisioning and an Alertmanager rule load.
-3. Install Ansible in WSL (`pipx install ansible-core ansible-lint`) and lint roles.
+3. Run the Ansible `site.yml` against a disposable Ubuntu host (approval needed).
 4. Add the TLS-only S3 bucket policy and OIDC auth (post-v0.1 hardening).
 5. Integrate Langfuse tracing behind an optional `llmops` profile.

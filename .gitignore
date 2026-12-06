@@ -60,7 +60,9 @@ terraform.rc
 
 # ---- Ansible ----
 *.retry
+.ansible/
 infra/ansible/inventory.ini
+infra/ansible/.ansible/
 
 # ---- Kubernetes / Helm ----
 *.kubeconfig

@@ -35,6 +35,7 @@ uv run mypy services/api/app automation/nexus_automation ml
 uv run pytest
 terraform -chdir=infra/terraform/envs/dev fmt -check -recursive
 helm lint infra/helm/nexus-ai
+(cd infra/ansible && ansible-lint)
 ```
 
 CI runs the same set plus rendering and security scans.

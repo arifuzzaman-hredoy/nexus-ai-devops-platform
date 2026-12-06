@@ -1,0 +1,7 @@
+---
+# Collections used by the baseline playbooks.
+# Install with:
+#   ansible-galaxy collection install -r requirements.yml -p .ansible/collections
+collections:
+  - name: community.general
+    version: ">=10.0.0,<13.0.0"

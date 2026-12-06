@@ -57,6 +57,7 @@ Windows path separators in backup archives, and a missing metadata key.
 | `ruff check .` | All checks passed |
 | `ruff format --check .` | 66 files already formatted |
 | `mypy services/api/app automation/nexus_automation ml` | Success, 48 files |
+| `ansible-lint` (WSL, 26.11.1 / core 2.22.1) | 0 failures, 0 warnings, 10 files, production profile |
 | `bash -n` on 6 Linux scripts (WSL) | exit 0 |
 
 mypy fixes applied: `Severity` literal casts, Redis client annotation, unused
@@ -227,7 +228,7 @@ warnings are informational; the actions run on Node 24.
 ## 13. Not tested / limitations
 
 - `terraform plan`/`apply` and any AWS API call.
-- Ansible syntax check and `ansible-lint` (Ansible is not installed).
+- Ansible execution against a host and `ansible-playbook --check` (lint only).
 - Kubernetes apply, ArgoCD sync (no cluster).
 - Ollama/OpenAI live calls (no model pulled / no key).
 - Full observability stack runtime (images and disk headroom).

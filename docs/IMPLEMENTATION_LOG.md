@@ -153,4 +153,10 @@ Newest entries last. All times are local (UTC+6) on 2026-12-06 unless noted.
   accepted: the demo security group now allows only described HTTPS, DNS and NTP
   egress instead of all protocols. `terraform validate` and `trivy config`
   (0 HIGH/CRITICAL) re-run clean.
+- Installed ansible-lint 26.11.1 (core 2.22.1) through `uv tool` in WSL and added
+  `infra/ansible/requirements.yml` for `community.general`. First lint failed on
+  the missing collection; after installing 12.6.8, `ansible-lint` passes with
+  0 failures/0 warnings (production profile, 10 files). Added an Ansible lint job
+  to CI. Roles are not applied to a host.
+
 
