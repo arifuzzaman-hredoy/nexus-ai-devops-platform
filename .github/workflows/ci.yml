@@ -133,7 +133,7 @@ jobs:
         run: docker compose config --quiet
 
       - name: Build API image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: services/api/Dockerfile
