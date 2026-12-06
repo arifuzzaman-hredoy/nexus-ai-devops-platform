@@ -121,8 +121,10 @@ uv run uvicorn app.main:app --app-dir services/api --reload --port 8000
 pwsh -File scripts/dev.ps1 test
 ```
 
-On Windows, port 8000 can fall inside a Hyper-V excluded range. If binding fails
-with `WinError 10013`, run on `--port 8010` and point the frontend at it.
+On Windows, port 8000 can fall inside a Hyper-V excluded range (the workstation
+used here reserves 7910–8009). If binding fails with `WinError 10013`, run on
+`--port 8010` and point the frontend at it (`NEXT_PUBLIC_API_URL`). Compose already
+publishes the API on **8010** for this reason.
 
 ### Linux / macOS
 
@@ -145,18 +147,19 @@ docker compose --profile mlops up -d mlflow                # MLflow UI on :5000
 
 | Service | URL | Notes |
 | --- | --- | --- |
-| API docs | http://localhost:8000/docs | OpenAPI / Swagger |
+| API docs | http://localhost:8010/docs | Compose maps host 8010 → container 8000; bare metal uses 8000 |
 | Dashboard | http://localhost:3001 | Next.js |
 | Prometheus | http://localhost:9090 | profile `observability` |
 | Grafana | http://localhost:3000 | admin / `GRAFANA_ADMIN_PASSWORD` |
 | MLflow | http://localhost:5000 | profile `mlops` |
-| Chroma | http://localhost:8001 | core |
+| Chroma | http://localhost:8020 | core |
 
 ---
 
 ## API tour
 
-Authentication: writes require `X-API-Key`; reads are open in local mode.
+Authentication: writes require `X-API-Key`; reads are open in local mode. The
+examples use a bare-metal API on `:8000`; with Compose use `:8010`.
 
 ```bash
 # Create an incident
