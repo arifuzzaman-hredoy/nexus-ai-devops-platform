@@ -1,0 +1,87 @@
+# ---- Secrets / local environment ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*
+secrets/
+
+# ---- Python ----
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+dist/
+build/
+site-packages/
+
+# ---- Project runtime data ----
+data/
+artifacts/
+logs/
+mlruns/
+*.db
+*.sqlite
+*.sqlite3
+
+# ---- Node / Next.js ----
+node_modules/
+.next/
+out/
+npm-debug.log*
+yarn-error.log*
+
+# ---- Terraform ----
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# ---- Ansible ----
+*.retry
+infra/ansible/inventory.ini
+
+# ---- Kubernetes / Helm ----
+*.kubeconfig
+kubeconfig
+infra/helm/**/charts/
+infra/helm/**/*.tgz
+
+# ---- Observability local volumes ----
+observability/data/
+observability/loki-data/
+observability/grafana-data/
+observability/prometheus-data/
+
+# ---- OS / editors ----
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+
+# ---- Scans / reports ----
+trivy-results*.json
+sbom*.json
+security/reports/
+.tools/
+.trivy-cache/
