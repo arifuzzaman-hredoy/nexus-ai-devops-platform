@@ -203,19 +203,35 @@ Browser E2E (Chromium, `http://localhost:3001` → API `:8010`):
 
 ## 11. Security scans
 
-See [SECURITY_REPORT.md](SECURITY_REPORT.md). Summary: fs scan blocked on two
-HIGH dependency/misconfiguration classes that were remediated; API image now
-clean at HIGH/CRITICAL with `--ignore-unfixed`; no secrets detected in tracked
-files.
+See [SECURITY_REPORT.md](SECURITY_REPORT.md). Summary: two HIGH classes were
+found and remediated; both container images are clean at HIGH/CRITICAL with
+`--ignore-unfixed`; no secrets detected in tracked files.
 
-## 12. Not tested / limitations
+## 12. CI pipeline (GitHub Actions)
+
+`.github/workflows/ci.yml` ran on push to `main` (run `47643971204`): **green**.
+
+| Job | Result |
+| --- | --- |
+| Python quality and tests | ruff, format, mypy, 58 tests, coverage artifact |
+| Terraform validate | fmt check, init without backend, validate |
+| Helm and Kustomize | lint + render both paths |
+| Container build | Compose config + API image build (GHA cache) |
+| Security scans | Trivy fs (blocking) + Checkov (advisory) |
+
+The first run failed on an unresolvable `trivy-action@0.28.0`; pinning `v0.36.0`
+fixed it. The only annotation is Checkov's advisory `CKV_AWS_144` (S3
+cross-region replication), accepted for a single-region demo. Node 20 deprecation
+warnings are informational; the actions run on Node 24.
+
+## 13. Not tested / limitations
 
 - `terraform plan`/`apply` and any AWS API call.
 - Ansible syntax check and `ansible-lint` (Ansible is not installed).
 - Kubernetes apply, ArgoCD sync (no cluster).
 - Ollama/OpenAI live calls (no model pulled / no key).
 - Full observability stack runtime (images and disk headroom).
-- Load/performance testing and browser E2E (no Playwright suite yet).
+- Load/performance testing; the browser E2E is manual, not an automated suite.
 - MLflow server mode (only the filesystem store was exercised).
 
 Repeat the suite with `pwsh -File scripts/dev.ps1 test` or `make test`.

@@ -126,4 +126,27 @@ Newest entries last. All times are local (UTC+6) on 2026-12-06 unless noted.
 
 - README, CONTRIBUTING, CHANGELOG and the eight required docs written from actual
   command output, including known gaps.
-- Next: commit, push `main`, confirm CI, then branch `develop`.
+- Four commits on `main` grouped by domain (core, UI, infra, docs); `develop`
+  branched from the release commit.
+
+## 13. Final verification and CI
+
+- Frontend image built as a Next.js standalone server (352 MB) and started at
+  `http://localhost:3001`; API stays on `:8010`.
+- First frontend Trivy scan surfaced 33 npm-tooling findings (1 CRITICAL, 32 HIGH)
+  inside `node:22-alpine`. The runtime never needs npm, so the Dockerfile now
+  deletes `/usr/local/lib/node_modules/npm` and the `npm`/`npx` shims; rescan 0.
+- API image rebuilt at 813 MB with `apt-get upgrade`; Trivy 0 HIGH/CRITICAL.
+- Docker Desktop twice failed to start (`dockerd` SIGILL inside WSL) while the
+  host disk was at 0 bytes free. Recovered by clearing pip/temp caches, restarting
+  Docker Desktop and `wsl --shutdown`; the Compose stack came back healthy.
+- Browser E2E in Chromium against the dashboard: API ready, 36 chunks,
+  model 81.6%, incident created, analysis with citations, RAG answer, and
+  `critical` prediction at 88.0%; 0 console errors.
+- Final local gates: 58 tests in 6.9 s at 78% coverage, ruff, format and mypy clean.
+- Pushed `main` + `develop`. First CI run failed because
+  `aquasecurity/trivy-action@0.28.0` no longer resolves; pinned `v0.36.0`.
+  Second run `47643971204` is green: Python quality/tests, Terraform, Helm,
+  Container build and Security scans all pass. Checkov still emits the advisory
+  `CKV_AWS_144` (cross-region replication), accepted for the single-region demo.
+

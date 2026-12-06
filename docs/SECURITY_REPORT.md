@@ -161,7 +161,7 @@ manifests, ArgoCD applications and both Dockerfiles.
 | No image signing / admission control | Medium | cosign + Kyverno policy in post-v0.1 |
 | No dependency pinning to hashes in `requirements.txt` | Medium | Generate hashed lock for container builds |
 | Prompt injection through incident text | Medium | Extractive answers, citations, no tool calls; add input filtering |
-| Checkov only advisory and only in CI | Low | Make it blocking after tuning |
+| Checkov only advisory and only in CI | Low | Make it blocking after tuning; `CKV_AWS_144` (S3 cross-region replication) is accepted for a single-region demo |
 | Trivy DB freshness | Low | CI runs on every push; Dependabot keeps images current |
 | Docker socket mounted into Promtail | Low | Read-only; restrict to observability nodes |
 

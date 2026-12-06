@@ -22,7 +22,7 @@ Status legend: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `TESTING` · `COMP
 | 9 | Ansible host configuration | IN PROGRESS | Roles written; `ansible` is not installed, so no lint/run yet |
 | 10 | Kubernetes manifests + Helm chart | COMPLETED | `helm lint` 0 failures; 9 resources render; kustomize renders 9 |
 | 11 | ArgoCD GitOps | COMPLETED | AppProject + Application manifests committed; needs a cluster to reconcile |
-| 12 | GitHub Actions CI/CD + Dependabot | COMPLETED | 3 workflows written; first run after the initial push |
+| 12 | GitHub Actions CI/CD + Dependabot | COMPLETED | 3 workflows; run `47643971204` green (5 jobs) on `main` |
 | 13 | Observability (Prometheus/Grafana/Loki/OTel) | TESTING | Configs, 5 alerts, dashboard JSON validated; stack not started (disk) |
 | 14 | Security scanning (Trivy/Checkov/Dependabot) | COMPLETED | Trivy fs/config/image/secret scans executed; 0 HIGH/CRITICAL remaining |
 | 15 | Documentation set | COMPLETED | README, contributing, changelog + 8 required reports |
@@ -78,7 +78,6 @@ Chromium against `http://localhost:3001` with the API on `:8010`:
 | Observability containers not started | Runtime scraping/provisioning unproven | Start `--profile observability` once disk permits |
 | Langfuse / LangChain absent | LLMOps module incomplete | Add optional `llmops` profile and tracing adapter, or descope |
 | No Kubernetes cluster | ArgoCD cannot reconcile | Use a kind/k3d cluster when disk headroom allows |
-| GitHub Actions not yet run | CI evidence pending | Push `main`, confirm green workflow |
 
 ## Milestones
 
