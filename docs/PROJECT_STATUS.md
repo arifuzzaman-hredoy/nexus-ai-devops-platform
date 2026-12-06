@@ -22,7 +22,7 @@ Status legend: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `TESTING` · `COMP
 | 9 | Ansible host configuration | COMPLETED | Roles + `requirements.yml`; `ansible-lint` 0 failures (production profile), not applied to a host |
 | 10 | Kubernetes manifests + Helm chart | COMPLETED | `helm lint` 0 failures; 9 resources render; kustomize renders 9 |
 | 11 | ArgoCD GitOps | COMPLETED | AppProject + Application manifests committed; needs a cluster to reconcile |
-| 12 | GitHub Actions CI/CD + Dependabot | COMPLETED | 3 workflows; run `47643971204` green (5 jobs) on `main` |
+| 12 | GitHub Actions CI/CD + Dependabot | COMPLETED | 3 workflows; run `47645303124` green (6 jobs) on `main` |
 | 13 | Observability (Prometheus/Grafana/Loki/OTel) | TESTING | Configs, 5 alerts, dashboard JSON validated; stack not started (disk) |
 | 14 | Security scanning (Trivy/Checkov/Dependabot) | COMPLETED | Trivy fs/config/image/secret scans executed; 0 HIGH/CRITICAL remaining |
 | 15 | Documentation set | COMPLETED | README, contributing, changelog + 8 required reports |

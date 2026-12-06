@@ -48,7 +48,7 @@ The following gates were executed locally on 2026-12-06 (Windows 11, Python
 | Next.js production build | compiled + type-checked, standalone image 352 MB |
 | Live API smoke test | 5/5 endpoints 200, incident → ML + RAG analysis |
 | MLflow tracking | run `9e58c28611d848d3963952917a0cdf09` |
-| GitHub Actions CI run `47644296028` | 5/5 jobs green |
+| GitHub Actions CI run `47645303124` | 6/6 jobs green |
 
 Full command output is recorded in [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
 

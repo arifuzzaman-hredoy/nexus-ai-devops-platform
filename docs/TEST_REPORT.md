@@ -210,12 +210,13 @@ found and remediated; both container images are clean at HIGH/CRITICAL with
 
 ## 12. CI pipeline (GitHub Actions)
 
-`.github/workflows/ci.yml` ran on push to `main` (run `47643971204`): **green**.
+`.github/workflows/ci.yml` ran on push to `main` (run `47645303124`): **green**.
 
 | Job | Result |
 | --- | --- |
 | Python quality and tests | ruff, format, mypy, 58 tests, coverage artifact |
 | Terraform validate | fmt check, init without backend, validate |
+| Ansible lint | pipx install + `community.general`, 0 failures |
 | Helm and Kustomize | lint + render both paths |
 | Container build | Compose config + API image build (GHA cache) |
 | Security scans | Trivy fs (blocking) + Checkov (advisory) |
