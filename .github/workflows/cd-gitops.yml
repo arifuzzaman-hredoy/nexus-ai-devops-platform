@@ -55,7 +55,7 @@ jobs:
           git diff -- "$file"
 
       - name: Open pull request
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v8
         with:
           branch: gitops/promote-${{ inputs.image_tag }}
           title: "chore(gitops): promote ${{ inputs.image_tag }} to ${{ inputs.overlay }}"
