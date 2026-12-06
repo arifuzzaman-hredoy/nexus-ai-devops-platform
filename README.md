@@ -18,6 +18,15 @@ a laptop, in CI and in Kubernetes.
 
 ---
 
+## Dashboard
+
+![NEXUS AI dashboard showing incidents, runbook RAG and severity prediction](docs/assets/dashboard.jpeg)
+
+Live Compose stack: API `:8010`, dashboard `:3001`, Chroma `:8020`. The screenshot
+shows a real incident analyzed with citations and an 88.0% `critical` prediction.
+
+---
+
 ## Verified evidence
 
 The following gates were executed locally on 2026-12-06 (Windows 11, Python
@@ -25,16 +34,20 @@ The following gates were executed locally on 2026-12-06 (Windows 11, Python
 
 | Gate | Result |
 | --- | --- |
-| `pytest` | 58 passed |
+| `pytest` | 58 passed, 78% coverage |
 | `ruff check` / `ruff format --check` | clean |
 | `mypy` | no issues in 48 source files |
 | `terraform fmt -check` + `validate` | success |
 | `helm lint` + `helm template` | 0 failures, 9 resources rendered |
 | `kubectl kustomize overlays/local` | 9 resources rendered |
 | `docker compose config` | valid |
-| Next.js production build | compiled + type-checked |
+| Compose runtime | api/chroma/frontend/postgres/redis healthy, smoke 5/5 |
+| Browser E2E | incident → analysis → RAG → prediction, 0 console errors |
+| Trivy (fs/config/API image/frontend image) | 0 HIGH/CRITICAL after remediation |
+| Next.js production build | compiled + type-checked, standalone image 352 MB |
 | Live API smoke test | 5/5 endpoints 200, incident → ML + RAG analysis |
 | MLflow tracking | run `9e58c28611d848d3963952917a0cdf09` |
+| GitHub Actions CI run `47644296028` | 5/5 jobs green |
 
 Full command output is recorded in [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
 
@@ -49,7 +62,7 @@ Full command output is recorded in [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
                         └──────────────┬───────────────┘
                                        │ HTTP
 ┌──────────────────────────────────────▼─────────────────────────────────────┐
-│ FastAPI control plane (:8000)                                              │
+│ FastAPI control plane (:8000, Compose :8010)                                │
 │  /api/v1/incidents   /api/v1/predictions   /api/v1/rag   /health  /metrics │
 │  API-key auth (writes) · request-size guard · structured logs · OTel        │
 └───────┬───────────────────┬──────────────────────┬─────────────────────────┘
