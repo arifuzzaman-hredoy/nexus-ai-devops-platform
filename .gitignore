@@ -9,6 +9,9 @@
 credentials*
 secrets/
 
+# ---- Local tooling scratch ----
+.tmp/
+
 # ---- Python ----
 .venv/
 venv/

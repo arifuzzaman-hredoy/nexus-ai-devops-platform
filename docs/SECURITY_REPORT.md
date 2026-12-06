@@ -18,6 +18,7 @@ testing, runtime container escape testing, LLM prompt-injection evaluation.
 | Python dependency vulnerabilities (HIGH/CRITICAL, fixed) | 0 in `uv.lock` |
 | npm dependency vulnerabilities (HIGH/CRITICAL) | 2 found (postcss) → remediated |
 | API image HIGH/CRITICAL (fixed-only excluded) | 0 after base upgrade |
+| Frontend image HIGH/CRITICAL (fixed-only excluded) | 33 → 0 after removing bundled npm |
 | Terraform misconfigurations (HIGH/CRITICAL) | 2 classes found → remediated → 0 |
 | Kubernetes/Helm misconfigurations (HIGH/CRITICAL) | 0 reported |
 | CI supply-chain controls | Dependabot ×5, Trivy, Checkov, SBOM + provenance, pinned action majors |
@@ -118,15 +119,22 @@ Initial findings and remediation:
 After remediation: **0 HIGH/CRITICAL** across dependencies, secrets and
 Terraform. `uv.lock` reports 0 vulnerabilities.
 
-### 7.2 API image
+### 7.2 Container images
 
 ```powershell
 trivy image --severity HIGH,CRITICAL --ignore-unfixed nexus-ai-api:local
+trivy image --severity HIGH,CRITICAL --ignore-unfixed nexus-ai-frontend:local
 ```
 
-Initial: Debian 13 `openssl` and `libzstd` HIGH CVEs with fixes available.
-Fix: `apt-get -y upgrade` in the image build. Rescan: **0 findings** (JSON report
-`security/reports/trivy-image-api.json`, git-ignored).
+API image — initial scan: Debian 13 `openssl` and `libzstd` HIGH CVEs with fixes
+available. Fix: `apt-get -y upgrade` in the image build. Rescan: **0 findings**
+(JSON report `security/reports/trivy-image-api.json`, git-ignored).
+
+Frontend image — initial scan: **33 findings (1 CRITICAL, 32 HIGH)** inside the
+npm CLI bundled in `node:22-alpine` (`tar`, `sigstore`, `pacote`, `picomatch`,
+`ip-address`, `cross-spawn`, `brace-expansion`). The standalone runtime does not
+need npm, so the Dockerfile now removes `/usr/local/lib/node_modules/npm` and the
+`npm`/`npx` shims. Rescan: **0 findings**.
 
 ### 7.3 Kubernetes / Helm
 

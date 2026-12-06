@@ -18,7 +18,7 @@ $env:UV_CACHE_DIR="$PWD\.uv-cache"
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-Result: **58 passed**, 0 failed, 0 skipped, ~5 s.
+Result: **58 passed**, 0 failed, 0 skipped, 6.9 s.
 
 | Test module | Tests | Focus |
 | --- | --- | --- |
@@ -43,7 +43,7 @@ Coverage:
   --cov=automation/nexus_automation --cov=ml --cov-report=term
 ```
 
-`TOTAL 1574 statements, 291 missed, 294 branches, 66 partial → 78%`.
+`TOTAL 1582 statements, 294 missed, 296 branches, 67 partial → 78%`.
 29 modules are fully covered. Lower-coverage areas: CLI `__main__`, audit
 filesystem branches, MLflow logging path, health degraded branches.
 
@@ -123,7 +123,7 @@ runbook corpus ready: 6 documents, 36 chunks
 | Chroma retrieval | top match "Kubernetes pod crash loop", score 0.172 |
 | Redis cache | second identical query `cached=True`, 0.8 ms |
 | PostgreSQL | `select count(*) …` → 1 row, severity `critical` |
-| API image size | 796 MB |
+| API image size | 813 MB |
 
 Issues fixed to reach this state: missing Chroma healthcheck (API raced it and
 fell back to memory), slow first readiness (15 s model load → added warm-up), and
@@ -165,13 +165,31 @@ resources. `enable_ec2` defaults to `false`.
 | `kubectl kustomize overlays/local` | 9 docs: adds Namespace/Ingress, omits Secret/ServiceMonitor |
 | YAML parse of rendered output | all documents valid |
 
-## 9. Container image and frontend build
+## 9. Container images and dashboard E2E
 
 | Item | Result |
 | --- | --- |
-| API image `nexus-ai-api:local` | built successfully, 796 MB |
+| API image `nexus-ai-api:local` | built successfully, 813 MB |
 | API image Trivy HIGH/CRITICAL | **0** (after `apt-get upgrade`) |
-| Frontend image | see status doc — build executed during this session |
+| Frontend image `nexus-ai-frontend:local` | built successfully, 352 MB standalone |
+| Frontend image Trivy HIGH/CRITICAL | **0** after removing the bundled npm CLI |
+| `nexus-frontend` container | healthy, `0.0.0.0:3001->3000/tcp` |
+| Dashboard `GET /` | HTTP 200, 8,066 bytes, title marker present |
+
+The first frontend scan reported 33 findings (1 CRITICAL, 32 HIGH) in npm's own
+bundled dependencies (`tar`, `sigstore`, `pacote`, `picomatch`, `ip-address`,
+`cross-spawn`, `brace-expansion`). The runtime stage never uses npm, so the
+image now deletes it and the rescan is clean.
+
+Browser E2E (Chromium, `http://localhost:3001` → API `:8010`):
+
+- Header shows **API ready**, 36 chunks (`chroma · hash`), model
+  `v20261206T095221Z`, holdout accuracy 81.6%.
+- Form-created incident `#2 HIGH OPEN`.
+- **Analyze** → high, 66% confidence, 3.44 ms, 4 actions, 3 citations.
+- **Ask runbooks** → extractive answer + 4 scored citations.
+- **Predict severity** → `CRITICAL`, 88.0% confidence with class probabilities.
+- Console errors: **0**; full-page screenshot captured.
 
 ## 10. Observability validation
 
