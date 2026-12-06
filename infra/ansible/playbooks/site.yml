@@ -1,0 +1,7 @@
+- name: Prepare NEXUS hosts
+  hosts: nexus
+  become: true
+  gather_facts: true
+  roles:
+    - common
+    - docker

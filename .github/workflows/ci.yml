@@ -1,0 +1,171 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-quality:
+    name: Python quality and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Sync dependencies
+        run: uv sync --extra dev --extra ml
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Format check
+        run: uv run ruff format --check .
+
+      - name: Type check
+        run: uv run mypy services/api/app automation/nexus_automation ml
+
+      - name: Tests
+        run: |
+          uv run pytest \
+            --cov=services/api/app \
+            --cov=automation/nexus_automation \
+            --cov=ml \
+            --cov-report=term \
+            --cov-report=xml
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage.xml
+
+  terraform:
+    name: Terraform validate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform/envs/dev
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.15.9"
+
+      - name: Format check
+        run: terraform fmt -check -recursive
+
+      - name: Init (no backend, no credentials)
+        run: terraform init -backend=false -input=false -no-color
+
+      - name: Validate
+        run: terraform validate -no-color
+
+  kubernetes:
+    name: Helm and Kustomize
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.4
+
+      - uses: azure/setup-kubectl@v4
+        with:
+          version: v1.31.4
+
+      - name: Helm lint
+        run: helm lint infra/helm/nexus-ai
+
+      - name: Render Helm chart
+        run: |
+          helm template nexus infra/helm/nexus-ai \
+            --namespace nexus-ai \
+            --set secrets.create=true \
+            --set secrets.apiKey=ci-only-key \
+            --set serviceMonitor.enabled=true \
+            > /tmp/nexus-helm.yaml
+
+      - name: Render Kustomize overlay
+        run: kubectl kustomize infra/kubernetes/overlays/local > /tmp/nexus-kustomize.yaml
+
+      - name: Validate rendered YAML
+        run: |
+          python -m pip install --quiet pyyaml
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+
+          for path in ("/tmp/nexus-helm.yaml", "/tmp/nexus-kustomize.yaml"):
+              documents = [d for d in yaml.safe_load_all(Path(path).read_text()) if d]
+              assert documents, f"{path} rendered no documents"
+              kinds = {d.get("kind") for d in documents}
+              assert "Deployment" in kinds, f"{path} missing Deployment"
+              print(path, len(documents), sorted(kinds))
+          PY
+
+  docker:
+    name: Container build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
+
+      - name: Build API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: services/api/Dockerfile
+          push: false
+          tags: nexus-ai-api:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  security:
+    name: Security scans
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Trivy filesystem scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          format: table
+
+      - name: Checkov (advisory)
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: infra/terraform
+          framework: terraform
+          soft_fail: true
+          output_format: cli

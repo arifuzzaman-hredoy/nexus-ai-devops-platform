@@ -1,0 +1,35 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: nexus-ai-local
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: nexus-ai
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: nexus-ai
+
+  source:
+    repoURL: https://github.com/arifuzzaman-hredoy/nexus-ai-devops-platform.git
+    targetRevision: main
+    path: infra/kubernetes/overlays/local
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: nexus-ai
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

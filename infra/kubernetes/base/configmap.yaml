@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nexus-api-config
+  labels:
+    app.kubernetes.io/name: nexus-api
+    app.kubernetes.io/part-of: nexus-ai
+data:
+  NEXUS_ENVIRONMENT: production
+  NEXUS_LOG_LEVEL: INFO
+  NEXUS_VECTOR_STORE: memory
+  NEXUS_EMBEDDING_PROVIDER: hash
+  NEXUS_LLM_PROVIDER: extractive
+  NEXUS_MODEL_DIR: /app/artifacts/models
+  NEXUS_CHROMA_COLLECTION: nexus_runbooks

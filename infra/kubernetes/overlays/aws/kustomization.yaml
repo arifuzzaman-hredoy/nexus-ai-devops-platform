@@ -1,0 +1,33 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: nexus-ai
+
+resources:
+  - ../../base
+
+# Replace with your ECR repository from: terraform output ecr_repository_url
+images:
+  - name: nexus-ai-api
+    newName: 210041263845.dkr.ecr.ap-southeast-2.amazonaws.com/nexus-ai-dev/api
+    newTag: "0.1.0"
+
+replicas:
+  - name: nexus-api
+    count: 3
+
+patches:
+  - target:
+      kind: Ingress
+      name: nexus-api
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: nexus.example.com
+  - target:
+      kind: Deployment
+      name: nexus-api
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/memory
+        value: 768Mi

@@ -1,0 +1,131 @@
+replicaCount: 2
+
+image:
+  repository: nexus-ai-api
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8000
+
+ingress:
+  enabled: false
+  className: nginx
+  annotations: {}
+  hosts:
+    - host: nexus.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: null
+
+# Non-secret runtime configuration.
+env:
+  NEXUS_ENVIRONMENT: production
+  NEXUS_LOG_LEVEL: INFO
+  NEXUS_VECTOR_STORE: memory
+  NEXUS_EMBEDDING_PROVIDER: hash
+  NEXUS_LLM_PROVIDER: extractive
+  NEXUS_MODEL_DIR: /app/artifacts/models
+  NEXUS_CHROMA_COLLECTION: nexus_runbooks
+
+# Create a Secret for local/demo clusters. In production set create=false and
+# supply existingSecret managed by External Secrets / Sealed Secrets.
+secrets:
+  create: false
+  apiKey: ""
+  databaseUrl: "sqlite:////app/data/nexus.db"
+  redisUrl: ""
+
+existingSecret: ""
+secretKeys:
+  apiKey: api-key
+  databaseUrl: database-url
+  redisUrl: redis-url
+
+# Train the baseline model into an emptyDir before the API starts.
+modelBootstrap:
+  enabled: true
+
+persistence:
+  enabled: false
+  existingClaim: ""
+  size: 1Gi
+  storageClass: ""
+
+livenessProbe:
+  httpGet:
+    path: /health/live
+    port: http
+  initialDelaySeconds: 10
+  periodSeconds: 20
+  timeoutSeconds: 3
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: /health/ready
+    port: http
+  initialDelaySeconds: 15
+  periodSeconds: 10
+  timeoutSeconds: 3
+  failureThreshold: 3
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+networkPolicy:
+  enabled: true
+
+serviceMonitor:
+  enabled: false
+  interval: 30s
+  labels: {}
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

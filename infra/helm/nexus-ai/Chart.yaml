@@ -1,0 +1,15 @@
+apiVersion: v2
+name: nexus-ai
+description: NEXUS AI incident intelligence API with RAG, ML severity prediction and observability.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.27.0-0"
+keywords:
+  - aiops
+  - mlops
+  - llmops
+  - fastapi
+  - rag
+maintainers:
+  - name: Arifuzzaman Hredoy

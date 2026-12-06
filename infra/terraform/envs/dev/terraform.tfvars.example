@@ -1,0 +1,15 @@
+# Copy to terraform.tfvars and adjust. Never commit credentials here.
+aws_region  = "ap-southeast-2"
+project     = "nexus-ai"
+environment = "dev"
+vpc_cidr    = "10.42.0.0/16"
+az_count    = 2
+
+# Keep false unless you have approved the small hourly EC2 cost.
+enable_ec2       = false
+instance_type    = "t3.micro"
+assign_public_ip = false
+
+# Optional CloudWatch alarm email (SNS email subscription).
+alert_email             = ""
+artifact_retention_days = 30

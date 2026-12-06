@@ -1,0 +1,69 @@
+name: GitOps promotion
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Image tag to promote (for example the short commit SHA)"
+        required: true
+        type: string
+      overlay:
+        description: "Kustomize overlay to update"
+        required: true
+        default: aws
+        type: choice
+        options: [aws, local]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  promote:
+    name: Update image tag via pull request
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Update overlay image tag
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+          OVERLAY: ${{ inputs.overlay }}
+        run: |
+          set -euo pipefail
+          file="infra/kubernetes/overlays/${OVERLAY}/kustomization.yaml"
+          test -f "$file"
+          python - "$file" "$IMAGE_TAG" <<'PY'
+          import sys
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          tag = sys.argv[2]
+          lines = path.read_text().splitlines()
+          updated, in_images = [], False
+          for line in lines:
+              if line.strip() == "images:":
+                  in_images = True
+              elif in_images and line and not line.startswith(" "):
+                  in_images = False
+              if in_images and line.strip().startswith("newTag:"):
+                  indent = line[: len(line) - len(line.lstrip())]
+                  line = f'{indent}newTag: "{tag}"'
+              updated.append(line)
+          path.write_text("\n".join(updated) + "\n")
+          PY
+          git diff -- "$file"
+
+      - name: Open pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: gitops/promote-${{ inputs.image_tag }}
+          title: "chore(gitops): promote ${{ inputs.image_tag }} to ${{ inputs.overlay }}"
+          commit-message: "chore(gitops): promote ${{ inputs.image_tag }}"
+          body: |
+            Automated GitOps promotion.
+
+            - Image tag: `${{ inputs.image_tag }}`
+            - Overlay: `${{ inputs.overlay }}`
+            - ArgoCD reconciles after merge.
+          delete-branch: true

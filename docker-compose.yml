@@ -1,0 +1,245 @@
+name: nexus-ai
+
+x-api-environment: &api-environment
+  NEXUS_ENVIRONMENT: local
+  NEXUS_LOG_LEVEL: ${NEXUS_LOG_LEVEL:-INFO}
+  NEXUS_API_KEY: ${NEXUS_API_KEY:-dev-local-key}
+  NEXUS_DATABASE_URL: postgresql+psycopg://nexus:${POSTGRES_PASSWORD:-nexus_local_password}@postgres:5432/nexus
+  NEXUS_REDIS_URL: redis://redis:6379/0
+  NEXUS_VECTOR_STORE: ${NEXUS_VECTOR_STORE:-chroma}
+  NEXUS_CHROMA_URL: http://chroma:8000
+  NEXUS_CHROMA_COLLECTION: ${NEXUS_CHROMA_COLLECTION:-nexus_runbooks}
+  NEXUS_EMBEDDING_PROVIDER: ${NEXUS_EMBEDDING_PROVIDER:-hash}
+  NEXUS_LLM_PROVIDER: ${NEXUS_LLM_PROVIDER:-extractive}
+  NEXUS_OLLAMA_URL: ${NEXUS_OLLAMA_URL:-http://ollama:11434}
+  NEXUS_MODEL_DIR: /app/artifacts/models
+  NEXUS_MLFLOW_TRACKING_URI: ${NEXUS_MLFLOW_TRACKING_URI:-}
+  NEXUS_OTEL_EXPORTER_OTLP_ENDPOINT: ${NEXUS_OTEL_EXPORTER_OTLP_ENDPOINT:-}
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    image: nexus-ai-api:local
+    container_name: nexus-api
+    environment: *api-environment
+    ports:
+      - "8010:8000"
+    volumes:
+      - ./artifacts:/app/artifacts
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      chroma:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health/live"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: nexus-postgres
+    environment:
+      POSTGRES_USER: nexus
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nexus_local_password}
+      POSTGRES_DB: nexus
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexus -d nexus"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+    networks: [backend]
+
+  redis:
+    image: redis:7-alpine
+    container_name: nexus-redis
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    networks: [backend]
+
+  chroma:
+    image: chromadb/chroma:0.5.23
+    container_name: nexus-chroma
+    environment:
+      IS_PERSISTENT: "TRUE"
+      ANONYMIZED_TELEMETRY: "FALSE"
+    ports:
+      - "8020:8000"
+    volumes:
+      - chroma_data:/chroma/chroma
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/heartbeat', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    restart: unless-stopped
+    networks: [backend]
+
+  frontend:
+    build:
+      context: ./services/frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    image: nexus-ai-frontend:local
+    container_name: nexus-frontend
+    profiles: [frontend]
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+    ports:
+      - "3001:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  # --- Optional profiles -------------------------------------------------
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.18.0
+    container_name: nexus-mlflow
+    profiles: [mlops]
+    command:
+      - mlflow
+      - server
+      - --host=0.0.0.0
+      - --port=5000
+      - --backend-store-uri=sqlite:////mlflow/mlflow.db
+      - --default-artifact-root=/mlflow/artifacts
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow_data:/mlflow
+    networks: [backend]
+
+  ollama:
+    image: ollama/ollama:0.5.4
+    container_name: nexus-ollama
+    profiles: [llm]
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    networks: [backend]
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: nexus-prometheus
+    profiles: [observability]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-lifecycle
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./observability/prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+    networks: [backend]
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    container_name: nexus-alertmanager
+    profiles: [observability]
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./observability/alertmanager:/etc/alertmanager:ro
+    networks: [backend]
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: nexus-grafana
+    profiles: [observability]
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+      - loki
+    networks: [backend]
+
+  loki:
+    image: grafana/loki:3.2.1
+    container_name: nexus-loki
+    profiles: [observability]
+    command: -config.file=/etc/loki/local-config.yaml
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./observability/loki/loki-config.yml:/etc/loki/local-config.yaml:ro
+      - loki_data:/loki
+    networks: [backend]
+
+  promtail:
+    image: grafana/promtail:3.2.1
+    container_name: nexus-promtail
+    profiles: [observability]
+    command: -config.file=/etc/promtail/config.yml
+    volumes:
+      - ./observability/promtail/config.yml:/etc/promtail/config.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
+    networks: [backend]
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.120.0
+    container_name: nexus-otel
+    profiles: [observability]
+    command: ["--config=/etc/otel/config.yaml"]
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+      - "8889:8889"
+    volumes:
+      - ./observability/otel/collector-config.yaml:/etc/otel/config.yaml:ro
+    networks: [backend]
+
+volumes:
+  pgdata:
+  chroma_data:
+  mlflow_data:
+  ollama_data:
+  prometheus_data:
+  grafana_data:
+  loki_data:
+
+networks:
+  backend:
+    driver: bridge

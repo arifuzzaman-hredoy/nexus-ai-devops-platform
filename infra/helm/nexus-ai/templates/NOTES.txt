@@ -1,0 +1,13 @@
+NEXUS AI has been installed.
+
+1. Port-forward the API:
+   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "nexus-ai.fullname" . }} 8000:{{ .Values.service.port }}
+
+2. Verify:
+   curl http://localhost:8000/health/ready
+   curl http://localhost:8000/docs
+
+3. Model bootstrap runs as an initContainer. If it fails, check:
+   kubectl -n {{ .Release.Namespace }} logs deploy/{{ include "nexus-ai.fullname" . }} -c model-bootstrap
+
+4. Secrets: {{ include "nexus-ai.secretName" . }} (keys: {{ .Values.secretKeys.apiKey }}, {{ .Values.secretKeys.databaseUrl }})

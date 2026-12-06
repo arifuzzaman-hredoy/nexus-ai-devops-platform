@@ -1,0 +1,70 @@
+groups:
+  - name: nexus-api
+    rules:
+      - alert: NexusApiDown
+        expr: up{job="nexus-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: nexus-api
+        annotations:
+          summary: "NEXUS API is down"
+          description: "The API target has been unreachable for 2 minutes."
+          runbook: "docs/runbooks/api-down.md"
+
+      - alert: NexusHighErrorRate
+        expr: |
+          (
+            sum(rate(nexus_http_requests_total{status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(nexus_http_requests_total[5m])), 0.001)
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          service: nexus-api
+        annotations:
+          summary: "5xx error rate above 5%"
+          description: "More than 5% of requests failed over the last 5 minutes."
+          runbook: "docs/runbooks/api-errors.md"
+
+      - alert: NexusHighLatency
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum(rate(nexus_http_request_duration_seconds_bucket[5m])) by (le)
+          ) > 1.5
+        for: 10m
+        labels:
+          severity: warning
+          service: nexus-api
+        annotations:
+          summary: "p95 latency above 1.5s"
+          description: "Request latency has exceeded the SLO for 10 minutes."
+          runbook: "docs/runbooks/api-latency.md"
+
+      - alert: NexusCriticalIncidentBurst
+        expr: increase(nexus_incidents_created_total{severity="critical"}[15m]) > 2
+        for: 1m
+        labels:
+          severity: critical
+          service: nexus-api
+        annotations:
+          summary: "Multiple critical incidents created"
+          description: "More than two critical incidents were created in 15 minutes."
+          runbook: "docs/runbooks/incident-triage.md"
+
+      - alert: NexusRagFallbackSpike
+        expr: |
+          sum(rate(nexus_rag_queries_total{provider="extractive"}[10m]))
+          /
+          clamp_min(sum(rate(nexus_rag_queries_total[10m])), 0.001)
+          > 0.8
+        for: 15m
+        labels:
+          severity: warning
+          service: nexus-rag
+        annotations:
+          summary: "RAG is answering almost entirely via fallback"
+          description: "External LLM provider may be unavailable; answers use extractive mode."
+          runbook: "docs/runbooks/llm-fallback.md"

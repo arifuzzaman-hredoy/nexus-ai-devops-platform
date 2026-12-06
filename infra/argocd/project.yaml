@@ -1,0 +1,25 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: nexus-ai
+  namespace: argocd
+spec:
+  description: NEXUS AI platform workloads
+  sourceRepos:
+    - https://github.com/arifuzzaman-hredoy/nexus-ai-devops-platform.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: nexus-ai
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceBlacklist:
+    - group: ""
+      kind: ResourceQuota
+  roles:
+    - name: read-only
+      description: Read-only access for auditors
+      policies:
+        - p, proj:nexus-ai:read-only, applications, get, nexus-ai/*, allow
+      groups:
+        - nexus-auditors
